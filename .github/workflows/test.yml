@@ -19,7 +19,6 @@ jobs:
             api.github.com:443
             archive.ubuntu.com:80
             azure.archive.ubuntu.com:80
-            api.github.com:443
             crates.io:443
             esm.ubuntu.com:443
             fulcio.sigstore.dev:443
@@ -37,5 +36,7 @@ jobs:
       - name: Setup Rust toolchain
         run: rustup show && rustup update
 
-      - name: Run
-        run: cargo run
+      - name: Test
+        run: |
+          cargo test
+          cargo run --example demo

@@ -42,7 +42,7 @@ pub fn get_memory_usage_bytes() -> Option<NonZeroU64> {
 ///
 /// ```
 /// if let Some(kb) = app_memory_usage_fetcher::get_memory_usage_kbytes() {
-///     println!("Memory usage: {} KB", kb);
+///     println!("Memory usage: {} KiB", kb);
 /// }
 /// ```
 #[inline]
@@ -56,7 +56,7 @@ pub fn get_memory_usage_kbytes() -> Option<f64> {
 ///
 /// ```
 /// if let Some(mb) = app_memory_usage_fetcher::get_memory_usage_mbytes() {
-///     println!("Memory usage: {} MB", mb);
+///     println!("Memory usage: {} MiB", mb);
 /// }
 /// ```
 #[inline]
@@ -70,7 +70,7 @@ pub fn get_memory_usage_mbytes() -> Option<f64> {
 ///
 /// ```
 /// if let Some(gb) = app_memory_usage_fetcher::get_memory_usage_gbytes() {
-///     println!("Memory usage: {} GB", gb);
+///     println!("Memory usage: {} GiB", gb);
 /// }
 /// ```
 #[inline]
@@ -84,7 +84,7 @@ pub fn get_memory_usage_gbytes() -> Option<f64> {
 ///
 /// ```
 /// if let Some(tb) = app_memory_usage_fetcher::get_memory_usage_tbytes() {
-///     println!("Memory usage: {} TB", tb);
+///     println!("Memory usage: {} TiB", tb);
 /// }
 /// ```
 #[inline]
@@ -104,17 +104,54 @@ pub fn get_memory_usage_tbytes() -> Option<f64> {
 #[inline]
 #[must_use]
 pub fn get_memory_usage_string() -> Option<String> {
-    if let Some(bytes) = get_memory_usage_bytes() {
-        #[allow(clippy::cast_precision_loss)]
-        let bytes = bytes.get() as f64;
-        match bytes {
-            0.0..=KILOBYTE => Some(format!("{bytes:.2} bytes")),
-            KILOBYTE..=MEGABYTE => Some(format!("{:.2} KB", bytes / KILOBYTE)),
-            MEGABYTE..=GIGABYTE => Some(format!("{:.2} MB", bytes / MEGABYTE)),
-            GIGABYTE..=TERABYTE => Some(format!("{:.2} GB", bytes / GIGABYTE)),
-            _ => Some(format!("{:.2} TB", bytes / TERABYTE)),
-        }
-    } else {
-        None
+    get_memory_usage_bytes().map(|bytes| format_bytes(bytes.get()))
+}
+
+/// Format a byte count using the largest binary unit that keeps the value at least 1.
+#[inline]
+fn format_bytes(bytes: u64) -> String {
+    const KIB: u64 = 1 << 10;
+    const MIB: u64 = 1 << 20;
+    const GIB: u64 = 1 << 30;
+    const TIB: u64 = 1 << 40;
+
+    // Choose the unit with exact integer comparisons; only the displayed value uses floats.
+    let (divisor, unit) = match bytes {
+        0..KIB => return format!("{bytes} bytes"),
+        KIB..MIB => (KILOBYTE, "KiB"),
+        MIB..GIB => (MEGABYTE, "MiB"),
+        GIB..TIB => (GIGABYTE, "GiB"),
+        _ => (TERABYTE, "TiB"),
+    };
+    #[allow(clippy::cast_precision_loss)]
+    let value = bytes as f64 / divisor;
+    format!("{value:.2} {unit}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_bytes;
+
+    #[test]
+    fn bytes_are_whole_numbers() {
+        assert_eq!(format_bytes(0), "0 bytes");
+        assert_eq!(format_bytes(1), "1 bytes");
+        assert_eq!(format_bytes(1023), "1023 bytes");
+    }
+
+    #[test]
+    fn unit_boundaries_switch_at_exact_powers_of_1024() {
+        assert_eq!(format_bytes(1 << 10), "1.00 KiB");
+        assert_eq!(format_bytes((1 << 20) - 1), "1024.00 KiB");
+        assert_eq!(format_bytes(1 << 20), "1.00 MiB");
+        assert_eq!(format_bytes(1 << 30), "1.00 GiB");
+        assert_eq!(format_bytes(1 << 40), "1.00 TiB");
+        assert_eq!(format_bytes(1536), "1.50 KiB");
+    }
+
+    #[test]
+    fn huge_values_stay_in_tib() {
+        assert_eq!(format_bytes(1 << 50), "1024.00 TiB");
+        assert!(format_bytes(u64::MAX).ends_with(" TiB"));
     }
 }
