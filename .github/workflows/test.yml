@@ -7,6 +7,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ 'ubuntu-latest', 'windows-latest', 'macos-latest' ]
     runs-on: ${{ matrix.os }}
@@ -35,6 +36,53 @@ jobs:
 
       - name: Setup Rust toolchain
         run: rustup show && rustup update
+
+      - name: Test
+        run: |
+          cargo test
+          cargo run --example demo
+
+  bsd:
+    name: ${{ matrix.os.name }} ${{ matrix.os.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - name: freebsd
+            version: '15.1'
+            install: sudo pkg install -y rust
+          - name: openbsd
+            version: '8.0'
+            install: sudo pkg_add -I rust
+          - name: netbsd
+            version: '11.1'
+            install: sudo pkgin -y install rust
+          - name: dragonflybsd
+            version: '6.4.2'
+            install: sudo pkg upgrade -y && sudo pkg install -y rust
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start ${{ matrix.os.name }} VM
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: ${{ matrix.os.name }}
+          version: ${{ matrix.os.version }}
+          cpu_count: 4
+          sync_files: runner-to-vm
+
+      - name: Install Rust
+        run: ${{ matrix.os.install }}
 
       - name: Test
         run: |
