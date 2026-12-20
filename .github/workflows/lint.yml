@@ -27,6 +27,8 @@ jobs:
           static.rust-lang.org:443
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Setup Rust toolchain
       run: rustup show && rustup update
@@ -41,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: enarx/spdx@b5bfdd4410071bf058c8333d0e70020001524b6b # master
         with:
           licenses: Apache-2.0
