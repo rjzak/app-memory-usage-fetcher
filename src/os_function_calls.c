@@ -11,16 +11,41 @@
 // AIX: kilobytes https://www.ibm.com/docs/en/aix/7.3.0#getrusage_64__row-d3e114410
 // Solaris: zero, doesn't return memory usage https://docs.oracle.com/cd/E36784_01/html/E36874/getrusage-3c.html
 
+#if defined(__DragonFly__)
+#include <sys/user.h>
+#include <sys/sysctl.h>
+#include <unistd.h>
+
+// Work around for short-lived processes which otherwise can read 0.
+// See schedclock() in sys/kern/kern_clock.c.
+static int64_t currentResidentBytes(void) {
+    struct kinfo_proc kp;
+    size_t len = sizeof(kp);
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int) getpid() };
+    if (sysctl(mib, 4, &kp, &len, NULL, 0) != 0 || len < sizeof(kp))
+        return 0;
+    return (int64_t) kp.kp_vm_rssize * (int64_t) getpagesize(); // pages to bytes
+}
+#endif
+
 int64_t getMemoryUsage(void) {
     struct rusage usage;
-    if(0 == getrusage(RUSAGE_SELF, &usage))
-        #if defined(__APPLE__)
-            return (int64_t) usage.ru_maxrss; // bytes
-        #else
-            return (int64_t) usage.ru_maxrss * 1024; // kilobytes to bytes
-        #endif
-    else
+    int64_t bytes;
+    if (0 != getrusage(RUSAGE_SELF, &usage))
         return 0;
+#if defined(__APPLE__)
+    bytes = (int64_t) usage.ru_maxrss; // bytes
+#else
+    bytes = (int64_t) usage.ru_maxrss * 1024; // kilobytes to bytes
+#endif
+#if defined(__DragonFly__)
+    {
+        int64_t resident = currentResidentBytes();
+        if (resident > bytes)
+            bytes = resident;
+    }
+#endif
+    return bytes;
 }
 
 #elif defined(_WIN32)
