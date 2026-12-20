@@ -65,6 +65,33 @@ int64_t getMemoryUsage(void) {
     return (int64_t) info.PeakWorkingSetSize; // bytes
 }
 
+#elif defined(__HAIKU__)
+#include <OS.h>
+
+// Haiku: getrusage() zeroes ru_maxrss and the kernel keeps no peak, so sum the
+// RAM-resident bytes of the team's areas and keep the largest value seen across
+// calls. This is a lower bound on the true peak. ram_size counts whole backing
+// caches, so pages shared with other teams (e.g. libraries) are included.
+
+static int64_t peakBytes = 0;
+
+int64_t getMemoryUsage(void) {
+    area_info info;
+    ssize_t cookie = 0;
+    int64_t bytes = 0;
+    int64_t seen;
+    while (get_next_area_info(B_CURRENT_TEAM, &cookie, &info) == B_OK)
+        bytes += (int64_t) info.ram_size; // bytes
+
+    seen = __atomic_load_n(&peakBytes, __ATOMIC_RELAXED);
+    while (bytes > seen) {
+        if (__atomic_compare_exchange_n(&peakBytes, &seen, bytes, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+            return bytes;
+        // seen now holds the other thread's value; retry if ours is still larger
+    }
+    return seen;
+}
+
 #else
 
 #warning "Rust crate `app-memory-usage-fetcher` doesn't support this operating system. Maybe file an issue at https://github.com/rjzak/app-memory-usage-fetcher/issues?"

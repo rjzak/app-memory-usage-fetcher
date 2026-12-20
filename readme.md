@@ -12,8 +12,10 @@ Additionally, there are helper functions which return the value as Kilo-/Mega-/G
 This crate was created after trying to find this functionality from an existing crate, and instead I found [instances](https://www.reddit.com/r/rust/comments/b9irmd/question_how_to_determine_memory_usage_of_current/) [of](https://stackoverflow.com/questions/74558630/is-there-a-simple-way-to-measure-total-memory-consumption) [people](https://users.rust-lang.org/t/tracking-memory-usage/98451) [asking](https://www.reddit.com/r/rust/comments/twqi7e/how_to_investigate_memory_usage_of_your_rust/) for it. So I decided to make it. This can be helpful, such as trying to see if code changes result in less memory usage, for example.
 
 Operating Systems:
-* Testing: Linux, macOS, FreeBSD, Windows
-* Untested: AIX, Android, DragonFly BSD, NetBSD, OpenBSD
-* Unsupported: Haiku, Solaris, Wasi
+* Tested: DragonFly BSD, FreeBSD, Haiku[^1], Linux, macOS, NetBSD, OpenBSD, Windows.
+* Untested: AIX, Android.
+* Unsupported: Solaris, Wasi.
+
+[^1]: Haiku works slightly differently, reporting the current ram usage vs. maximum observed.
 
 Unsupported operating systems fail gracefully with a reported usage of `None` and a compiler warning.

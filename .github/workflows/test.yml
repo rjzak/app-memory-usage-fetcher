@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ 'ubuntu-latest', 'windows-latest', 'macos-latest' ]
+        os: [ 'ubuntu-latest', 'windows-latest', 'windows-11-arm', 'macos-latest' ]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Harden Runner
@@ -42,7 +42,7 @@ jobs:
           cargo test
           cargo run --example demo
 
-  bsd:
+  vm:
     name: ${{ matrix.os.name }} ${{ matrix.os.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -62,6 +62,9 @@ jobs:
           - name: dragonflybsd
             version: '6.4.2'
             install: sudo pkg upgrade -y && sudo pkg install -y rust
+          - name: haiku
+            version: 'r1beta6'
+            install: pkgman install -y rust_bin
     defaults:
       run:
         shell: cpa.sh {0}
